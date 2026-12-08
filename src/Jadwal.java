@@ -1,0 +1,1 @@
+public record Jadwal(int id, String jam, String cinema, int harga) {}

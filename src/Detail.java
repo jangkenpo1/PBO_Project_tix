@@ -1,0 +1,1 @@
+public record Detail(String sinopsis, String durasi, String sutradara, java.time.LocalDate rilis) {}

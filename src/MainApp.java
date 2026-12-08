@@ -1,4 +1,9 @@
 import java.awt.*;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -74,11 +79,11 @@ public class MainApp extends JFrame {
     private JScrollPane daftar(String tipe) throws Exception {
         JPanel grid = new JPanel(new GridLayout(0, 3, 10, 10));
         for (Film f : DB.film(tipe)) {
-            JButton b = new JButton("<html><center><b>" + f.getJudul() + "</b><br>" + f.info() + "</center></html>", Gambar.poster(f));
+            JButton b = new JButton("<html><div style='width:110px;text-align:center'><b>" + f.getJudul() + "</b><br>" + f.info() + "</div></html>", Gambar.poster(f));
             b.setVerticalTextPosition(SwingConstants.BOTTOM);
             b.setHorizontalTextPosition(SwingConstants.CENTER);
             b.addActionListener(e -> {
-                if (f instanceof FilmSewa s) pilihLama(s); else pilihJam(f);
+                if (f instanceof FilmSewa s) pilihLama(s); else pilihJam((FilmTayang) f);
             });
             grid.add(b);
         }
@@ -89,23 +94,98 @@ public class MainApp extends JFrame {
         return s;
     }
 
-    private void pilihJam(Film f) {
-        JPanel p = kolom(new JLabel(Gambar.poster(f)), new JLabel(f.getJudul() + " - pilih jam hari ini"));
-        try {
-            for (Jadwal j : DB.jadwal(f.getId())) {
-                JButton b = tombol(j.jam() + "  " + j.studio());
-                b.addActionListener(e -> pilihKursi(f, j));
-                b.setAlignmentX(CENTER_ALIGNMENT);
-                p.add(Box.createVerticalStrut(8));
-                p.add(b);
-            }
-        } catch (Exception e) { error(e); }
-        tampil("Jam Nonton", p);
+    private JPanel kepala(Film f, Detail d) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 10));
+        p.add(new JLabel(new ImageIcon(Gambar.poster(f).getImage().getScaledInstance(100, 150, Image.SCALE_SMOOTH))));
+        p.add(new JLabel("<html><div style='width:280px'><h2>" + f.getJudul() + "</h2>Genre: " + f.info()
+            + "<br>Durasi: " + d.durasi() + "<br>Sutradara: " + d.sutradara() + "</div></html>"));
+        return p;
     }
 
-    private void pilihKursi(Film f, Jadwal j) {
+    private JScrollPane sinopsis(Detail d) {
+        JTextArea t = new JTextArea(d.sinopsis());
+        t.setLineWrap(true);
+        t.setWrapStyleWord(true);
+        t.setEditable(false);
+        t.setMargin(new Insets(12, 12, 12, 12));
+        return new JScrollPane(t);
+    }
+
+    private void pilihJam(FilmTayang f) {
+        Detail d;
+        List<Jadwal> semua;
+        try {
+            d = DB.detail(f.getId());
+            semua = DB.jadwal(f.getId());
+        } catch (Exception e) { error(e); return; }
+        LocalDate mulai = d.rilis() != null && d.rilis().isAfter(LocalDate.now()) ? d.rilis() : LocalDate.now();
+        LocalDate[] tanggal = {mulai};
+        Jadwal[] pilih = {null};
+        JButton beli = tombol("BUY TICKET");
+        beli.setEnabled(false);
+        beli.addActionListener(e -> pilihKursi(f, pilih[0], tanggal[0]));
+        JTextField cari = new JTextField();
+        cari.setBorder(BorderFactory.createTitledBorder("Search cinema (tekan Enter)"));
+        JPanel daftarJam = new JPanel();
+        daftarJam.setLayout(new BoxLayout(daftarJam, BoxLayout.Y_AXIS));
+        Runnable isi = () -> {
+            daftarJam.removeAll();
+            pilih[0] = null;
+            beli.setEnabled(false);
+            ButtonGroup grup = new ButtonGroup();
+            Map<String, JPanel> panel = new LinkedHashMap<>();
+            for (Jadwal j : semua) {
+                if (!j.cinema().toLowerCase().contains(cari.getText().trim().toLowerCase())) continue;
+                JPanel baris = panel.computeIfAbsent(j.cinema(), n -> {
+                    JPanel g = new JPanel(new GridLayout(0, 4, 8, 8));
+                    g.setBorder(BorderFactory.createTitledBorder(n + "  -  Rp" + j.harga()));
+                    daftarJam.add(g);
+                    return g;
+                });
+                JToggleButton b = new JToggleButton(j.jam());
+                b.addActionListener(e -> { pilih[0] = j; beli.setEnabled(true); });
+                grup.add(b);
+                baris.add(b);
+            }
+            daftarJam.revalidate();
+            daftarJam.repaint();
+        };
+        JPanel chips = new JPanel(new GridLayout(1, 5, 6, 0));
+        ButtonGroup grupTgl = new ButtonGroup();
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("d MMM'<br>'EEE", Locale.ENGLISH);
+        for (int i = 0; i < 5; i++) {
+            LocalDate t = mulai.plusDays(i);
+            JToggleButton c = new JToggleButton("<html><center>" + t.format(format) + "</center></html>", i == 0);
+            c.addActionListener(e -> { tanggal[0] = t; isi.run(); });
+            grupTgl.add(c);
+            chips.add(c);
+        }
+        cari.addActionListener(e -> isi.run());
+        isi.run();
+        JPanel filter = new JPanel(new GridLayout(0, 1, 0, 6));
+        filter.add(new JLabel("MATARAM"));
+        filter.add(chips);
+        filter.add(cari);
+        JPanel bungkus = new JPanel(new BorderLayout());
+        bungkus.add(daftarJam, BorderLayout.NORTH);
+        JScrollPane gulir = new JScrollPane(bungkus);
+        gulir.getVerticalScrollBar().setUnitIncrement(16);
+        JPanel jadwal = new JPanel(new BorderLayout());
+        jadwal.add(filter, BorderLayout.NORTH);
+        jadwal.add(gulir);
+        JTabbedPane tab = new JTabbedPane();
+        tab.add("SYNOPSIS", sinopsis(d));
+        tab.add("SCHEDULE", jadwal);
+        JPanel hal = new JPanel(new BorderLayout());
+        hal.add(kepala(f, d), BorderLayout.NORTH);
+        hal.add(tab);
+        hal.add(beli, BorderLayout.SOUTH);
+        tampil("Movie Details", hal);
+    }
+
+    private void pilihKursi(FilmTayang f, Jadwal j, LocalDate tgl) {
         Set<String> terisi;
-        try { terisi = DB.kursiTerisi(j.id()); } catch (Exception e) { error(e); return; }
+        try { terisi = DB.kursiTerisi(j.id(), tgl); } catch (Exception e) { error(e); return; }
         JPanel grid = new JPanel(new GridLayout(5, 8, 5, 5));
         List<JToggleButton> kursi = new ArrayList<>();
         for (char baris = 'A'; baris <= 'E'; baris++)
@@ -120,17 +200,19 @@ public class MainApp extends JFrame {
         lanjut.addActionListener(e -> {
             List<String> pilih = kursi.stream().filter(AbstractButton::isSelected).map(AbstractButton::getText).toList();
             if (pilih.isEmpty()) { JOptionPane.showMessageDialog(this, "Pilih minimal 1 kursi"); return; }
-            String detail = f.getJudul() + " | " + j.jam() + " | " + j.studio() + " | Kursi " + String.join(", ", pilih);
-            bayar(detail, f.hitungHarga(pilih.size()),
-                (m, total) -> DB.simpanTiket(f, j.id(), pilih, m, total),
+            String detail = "<html><center>" + f.getJudul() + "<br>" + j.cinema() + " | " + tgl + " | " + j.jam() + "<br>Kursi " + String.join(", ", pilih) + "</center></html>";
+            bayar(detail, f.hitungHarga(pilih.size(), j.harga()),
+                (m, total) -> DB.simpanTiket(f, j.id(), tgl, pilih, m, total),
                 kode -> tampil("E-Tiket", kolom(new JLabel("Pembayaran berhasil"), new JLabel(Gambar.qr(kode)),
-                    new JLabel("Kode: " + kode), new JLabel(detail), new JLabel("Tanggal: " + java.time.LocalDate.now()))));
+                    new JLabel("Kode: " + kode), new JLabel(detail), new JLabel("Tanggal tayang: " + tgl))));
         });
         tampil("Pilih Tempat", kolom(new JLabel("=========== LAYAR ==========="), grid, lanjut));
     }
 
     private void pilihLama(FilmSewa f) {
-        JPanel p = kolom(new JLabel(Gambar.poster(f)), new JLabel(f.getJudul()));
+        Detail d;
+        try { d = DB.detail(f.getId()); } catch (Exception e) { error(e); return; }
+        JPanel p = new JPanel(new GridLayout(0, 1, 0, 6));
         int[] lama = {1, 6, 12};
         String[] label = {"1 Bulan", "6 Bulan", "1 Tahun"};
         for (int i = 0; i < 3; i++) {
@@ -143,11 +225,13 @@ public class MainApp extends JFrame {
                     JOptionPane.showMessageDialog(this, "Film " + f.getJudul() + " sudah bisa ditonton!\nMasa sewa: " + teks + "\nKode: " + kode);
                     beranda();
                 }));
-            b.setAlignmentX(CENTER_ALIGNMENT);
-            p.add(Box.createVerticalStrut(8));
             p.add(b);
         }
-        tampil("Lama Sewa", p);
+        JPanel hal = new JPanel(new BorderLayout());
+        hal.add(kepala(f, d), BorderLayout.NORTH);
+        hal.add(sinopsis(d));
+        hal.add(p, BorderLayout.SOUTH);
+        tampil("Lama Sewa", hal);
     }
 
     private void bayar(String detail, int harga, Simpan simpan, Consumer<String> sukses) {
