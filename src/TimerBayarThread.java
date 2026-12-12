@@ -14,6 +14,7 @@ public class TimerBayarThread extends Thread {
         setDaemon(true);
     }
 
+    
     public void batal() {
         dibatalkan = true;
         interrupt();
