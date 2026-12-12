@@ -61,21 +61,65 @@ public class DB {
     }
     public static String simpanTiket(Film f, int jadwalId, LocalDate tgl, List<String> kursi, Pembayaran m, int total) throws SQLException {
         try (Connection c = konek()) {
-            c.setAutoCommit(false); // batal otomatis jika gagal sebelum commit
-            String kode = transaksi(c, f, m, total);
-            for (String k : kursi)
-                jalankan(c, "INSERT INTO tiket(transaksi_id,jadwal_id,tanggal,kursi) SELECT id,?,?,? FROM transaksi WHERE kode=?", jadwalId, tgl.toString(), k, kode);
-            c.commit();
-            return kode;
+            c.setAutoCommit(false);
+            try {
+                String kode = transaksi(c, f, m, total);
+                for (String k : kursi)
+                    jalankan(c, "INSERT INTO tiket(transaksi_id,jadwal_id,tanggal,kursi) SELECT id,?,?,? FROM transaksi WHERE kode=?", jadwalId, tgl.toString(), k, kode);
+                c.commit();
+                return kode;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
         }
     }
     public static String simpanSewa(Film f, int bulan, Pembayaran m, int total) throws SQLException {
         try (Connection c = konek()) {
             c.setAutoCommit(false);
-            String kode = transaksi(c, f, m, total);
-            jalankan(c, "INSERT INTO sewa(transaksi_id,lama_bulan,mulai,berakhir) SELECT id,?,CURDATE(),DATE_ADD(CURDATE(),INTERVAL ? MONTH) FROM transaksi WHERE kode=?", bulan, bulan, kode);
-            c.commit();
-            return kode;
+            try {
+                String kode = transaksi(c, f, m, total);
+                jalankan(c, "INSERT INTO sewa(transaksi_id,lama_bulan,mulai,berakhir) SELECT id,?,CURDATE(),DATE_ADD(CURDATE(),INTERVAL ? MONTH) FROM transaksi WHERE kode=?", bulan, bulan, kode);
+                c.commit();
+                return kode;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
         }
+    }
+    public static List<Riwayat> riwayat() throws SQLException {
+        List<Riwayat> list = new ArrayList<>();
+        String q = "SELECT t.kode, f.judul, f.tipe, t.metode, t.total, "
+            + "DATE_FORMAT(t.waktu,'%Y-%m-%d %H:%i') AS waktu, "
+            + "c.nama AS cinema, TIME_FORMAT(j.jam,'%H:%i') AS jam, tk.tanggal, "
+            + "GROUP_CONCAT(tk.kursi ORDER BY tk.kursi SEPARATOR ', ') AS kursi, "
+            + "s.lama_bulan, s.berakhir "
+            + "FROM transaksi t "
+            + "JOIN film f ON f.id=t.film_id "
+            + "LEFT JOIN tiket tk ON tk.transaksi_id=t.id "
+            + "LEFT JOIN jadwal j ON j.id=tk.jadwal_id "
+            + "LEFT JOIN cinema c ON c.id=j.cinema_id "
+            + "LEFT JOIN sewa s ON s.transaksi_id=t.id "
+            + "GROUP BY t.id, t.kode, f.judul, f.tipe, t.metode, t.total, t.waktu, "
+            + "c.nama, j.jam, tk.tanggal, s.lama_bulan, s.berakhir "
+            + "ORDER BY t.waktu DESC, t.id DESC";
+        try (Connection c = konek(); PreparedStatement p = c.prepareStatement(q); ResultSet r = p.executeQuery()) {
+            while (r.next()) {
+                String tipe = r.getString("tipe");
+                String ringkasan = tipe.equals("SEWA")
+                    ? "Sewa " + r.getInt("lama_bulan") + " bulan"
+                    : r.getString("cinema") + " | " + r.getString("jam") + " | Kursi " + r.getString("kursi");
+                java.sql.Date tgl = r.getDate("tanggal");
+                java.sql.Date akhir = r.getDate("berakhir");
+                list.add(new Riwayat(
+                    r.getString("kode"), r.getString("judul"), tipe,
+                    r.getString("metode"), r.getInt("total"), r.getString("waktu"),
+                    ringkasan, tgl == null ? null : tgl.toLocalDate(),
+                    akhir == null ? null : akhir.toLocalDate()
+                ));
+            }
+        }
+        return list;
     }
 }

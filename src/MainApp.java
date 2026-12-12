@@ -35,8 +35,16 @@ public class MainApp extends JFrame {
         l.setFont(new Font("SansSerif", Font.BOLD, 20));
         JButton home = tombol("Beranda");
         home.addActionListener(e -> beranda());
+        JPanel kanan = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        kanan.setOpaque(false);
+        if (!judul.equals("Pembayaran")) {
+            JButton riwayat = tombol("Riwayat");
+            riwayat.addActionListener(e -> bukaRiwayat());
+            kanan.add(riwayat);
+        }
+        kanan.add(home);
         atas.add(l);
-        atas.add(home, BorderLayout.EAST);
+        atas.add(kanan, BorderLayout.EAST);
         root.add(atas, BorderLayout.NORTH);
         root.add(isi);
         setContentPane(root);
@@ -67,13 +75,19 @@ public class MainApp extends JFrame {
         JOptionPane.showMessageDialog(this, "Gagal: " + e.getMessage());
     }
 
-    private void beranda() {
+    public void beranda() {
         JTabbedPane tab = new JTabbedPane();
         try {
             tab.add("NOW SHOWING", daftar("TAYANG"));
             tab.add("Sewa Film", daftar("SEWA"));
         } catch (Exception e) { error(e); }
         tampil("BioskopKu", tab);
+    }
+
+    private void bukaRiwayat() {
+        HalamanRiwayat r = new HalamanRiwayat(this);
+        tampil("Riwayat Transaksi", r);
+        r.muat();
     }
 
     private JScrollPane daftar(String tipe) throws Exception {
