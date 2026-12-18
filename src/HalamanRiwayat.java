@@ -36,14 +36,14 @@ public class HalamanRiwayat extends JPanel {
             }
         });
 
-        JButton refresh = buatTombol("Refresh");
+        JButton refresh = Theme.tombol("Refresh");
         refresh.addActionListener(e -> muat());
 
         JPanel atas = new JPanel(new BorderLayout());
         atas.add(status, BorderLayout.WEST);
         atas.add(refresh, BorderLayout.EAST);
 
-        JButton detailBtn = buatTombol("Lihat Detail / QR");
+        JButton detailBtn = Theme.tombol("Lihat Detail / QR");
         detailBtn.addActionListener(e -> {
             int baris = tabel.getSelectedRow();
             if (baris < 0) {
@@ -117,12 +117,5 @@ public class HalamanRiwayat extends JPanel {
         JLabel l = new JLabel(teks);
         l.setAlignmentX(CENTER_ALIGNMENT);
         return l;
-    }
-
-    private JButton buatTombol(String teks) {
-        JButton b = new JButton(teks);
-        b.setBackground(MainApp.EMAS);
-        b.setForeground(MainApp.NAVY);
-        return b;
     }
 }
