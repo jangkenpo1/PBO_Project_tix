@@ -245,7 +245,7 @@ public class MainApp extends JFrame {
             new Thread(new ProsesBayarTask(m, harga + m.biayaAdmin(), simpan, sukses,
                 ex -> { error(ex); beranda(); })).start(); // Thread 2
         });
-        timer = new TimerBayarThread(waktu, 300, () -> { // Thread 1: hitung mundur 5 menit
+        timer = new TimerBayarThread(waktu, 10, () -> { // Thread 1: hitung mundur 10 detik
             JOptionPane.showMessageDialog(this, "Waktu pembayaran habis");
             beranda();
         });
