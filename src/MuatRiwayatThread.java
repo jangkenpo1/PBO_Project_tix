@@ -11,9 +11,9 @@ public class MuatRiwayatThread extends Thread {
     @Override
     public void run() {
         try {
-            List<Riwayat> daftar = DB.riwayat();
+            List<Riwayat> daftar = DB.riwayat(); 
             SwingUtilities.invokeLater(() -> halaman.tampilkan(daftar, null));
-        } catch (Exception e) {
+        } catch (Exception e) { 
             SwingUtilities.invokeLater(() -> halaman.tampilkan(null, e.getMessage()));
         }
     }

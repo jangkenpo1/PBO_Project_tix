@@ -1,11 +1,11 @@
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.*;
@@ -65,9 +65,10 @@ public class MainApp extends JFrame {
     private JScrollPane daftar(String tipe) throws Exception {
         JPanel grid = new JPanel(new GridLayout(0, 3, 10, 10));
         for (Film f : DB.film(tipe)) {
-            JButton b = new JButton("<html><div style='width:110px;text-align:center'><b>" + f.getJudul() + "</b><br>" + f.info() + "</div></html>", Gambar.poster(f));
-            b.setVerticalTextPosition(SwingConstants.BOTTOM);
-            b.setHorizontalTextPosition(SwingConstants.CENTER);
+            JButton b = new JButton();
+            b.setLayout(new BorderLayout(0, 6));
+            b.add(new JLabel(Gambar.poster(f)), BorderLayout.CENTER);
+            b.add(teksKartu(f.getJudul(), f.info()), BorderLayout.SOUTH);
             b.addActionListener(e -> {
                 if (f instanceof FilmSewa s) pilihLama(s); else pilihJam((FilmTayang) f);
             });
@@ -80,11 +81,50 @@ public class MainApp extends JFrame {
         return s;
     }
 
+    private JPanel teksKartu(String judul, String info) {
+        JPanel p = new JPanel();
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setOpaque(false);
+        for (String baris : bungkus(judul, 18)) {
+            JLabel l = new JLabel(baris);
+            l.setFont(l.getFont().deriveFont(Font.BOLD));
+            l.setAlignmentX(CENTER_ALIGNMENT);
+            p.add(l);
+        }
+        JLabel lInfo = new JLabel(info);
+        lInfo.setAlignmentX(CENTER_ALIGNMENT);
+        p.add(lInfo);
+        return p;
+    }
+
+    private List<String> bungkus(String teks, int batas) {
+        List<String> hasil = new ArrayList<>();
+        StringBuilder baris = new StringBuilder();
+        for (String kata : teks.split(" ")) {
+            if (!baris.isEmpty() && baris.length() + 1 + kata.length() > batas) {
+                hasil.add(baris.toString());
+                baris.setLength(0);
+            }
+            if (!baris.isEmpty()) baris.append(' ');
+            baris.append(kata);
+        }
+        if (!baris.isEmpty()) hasil.add(baris.toString());
+        return hasil;
+    }
+
     private JPanel kepala(Film f, Detail d) {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 10));
         p.add(new JLabel(new ImageIcon(Gambar.poster(f).getImage().getScaledInstance(100, 150, Image.SCALE_SMOOTH))));
-        p.add(new JLabel("<html><div style='width:280px'><h2>" + f.getJudul() + "</h2>Genre: " + f.info()
-            + "<br>Durasi: " + d.durasi() + "<br>Sutradara: " + d.sutradara() + "</div></html>"));
+        JPanel teks = new JPanel();
+        teks.setLayout(new BoxLayout(teks, BoxLayout.Y_AXIS));
+        JLabel judul = new JLabel(f.getJudul());
+        judul.setFont(new Font("SansSerif", Font.BOLD, 18));
+        teks.add(judul);
+        teks.add(Box.createVerticalStrut(6));
+        teks.add(new JLabel("Genre: " + f.info()));
+        teks.add(new JLabel("Durasi: " + d.durasi()));
+        teks.add(new JLabel("Sutradara: " + d.sutradara()));
+        p.add(teks);
         return p;
     }
 
@@ -124,7 +164,7 @@ public class MainApp extends JFrame {
                 if (!j.cinema().toLowerCase().contains(cari.getText().trim().toLowerCase())) continue;
                 JPanel baris = panel.computeIfAbsent(j.cinema(), n -> {
                     JPanel g = new JPanel(new GridLayout(0, 4, 8, 8));
-                    g.setBorder(BorderFactory.createTitledBorder(n + "  -  Rp" + j.harga()));
+                    g.setBorder(BorderFactory.createTitledBorder(n + "  -  " + Theme.rupiah(j.harga())));
                     daftarJam.add(g);
                     return g;
                 });
@@ -138,10 +178,15 @@ public class MainApp extends JFrame {
         };
         JPanel chips = new JPanel(new GridLayout(1, 5, 6, 0));
         ButtonGroup grupTgl = new ButtonGroup();
-        DateTimeFormatter format = DateTimeFormatter.ofPattern("d MMM'<br>'EEE", Locale.ENGLISH);
+        DateTimeFormatter fTgl = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH);
+        DateTimeFormatter fHari = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH);
         for (int i = 0; i < 5; i++) {
             LocalDate t = mulai.plusDays(i);
-            JToggleButton c = new JToggleButton("<html><center>" + t.format(format) + "</center></html>", i == 0);
+            JToggleButton c = new JToggleButton("", i == 0);
+            c.setLayout(new GridLayout(2, 1));
+            c.setMargin(new Insets(4, 6, 4, 6));
+            c.add(new JLabel(t.format(fTgl), SwingConstants.CENTER));
+            c.add(new JLabel(t.format(fHari), SwingConstants.CENTER));
             c.addActionListener(e -> { tanggal[0] = t; isi.run(); });
             grupTgl.add(c);
             chips.add(c);
@@ -186,7 +231,7 @@ public class MainApp extends JFrame {
         lanjut.addActionListener(e -> {
             List<String> pilih = kursi.stream().filter(AbstractButton::isSelected).map(AbstractButton::getText).toList();
             if (pilih.isEmpty()) { JOptionPane.showMessageDialog(this, "Pilih minimal 1 kursi"); return; }
-            String detail = "<html><center>" + f.getJudul() + "<br>" + j.cinema() + " | " + tgl + " | " + j.jam() + "<br>Kursi " + String.join(", ", pilih) + "</center></html>";
+            String detail = f.getJudul() + "\n" + j.cinema() + " | " + tgl + " | " + j.jam() + "\nKursi " + String.join(", ", pilih);
             bayar(detail, f.hitungHarga(pilih.size(), j.harga()),
                 (m, total) -> DB.simpanTiket(f, j.id(), tgl, pilih, m, total),
                 kode -> tampil("E-Tiket", new HalamanHasil(this, "Pembayaran berhasil", kode, detail,
@@ -204,7 +249,7 @@ public class MainApp extends JFrame {
         for (int i = 0; i < 3; i++) {
             int bulan = lama[i];
             String teks = label[i];
-            JButton b = Theme.tombol(teks + " - Rp" + f.hitungHarga(bulan));
+            JButton b = Theme.tombol(teks + " - " + Theme.rupiah(f.hitungHarga(bulan)));
             b.addActionListener(e -> bayar("Sewa " + f.getJudul() + " " + teks, f.hitungHarga(bulan),
                 (m, total) -> DB.simpanSewa(f, bulan, m, total),
                 kode -> tampil("Sewa Berhasil", new HalamanHasil(this, "Film " + f.getJudul() + " sudah bisa ditonton!",
@@ -221,31 +266,70 @@ public class MainApp extends JFrame {
     private void bayar(String detail, int harga, ProsesBayarTask.Simpan simpan, Consumer<String> sukses) {
         JComboBox<Pembayaran> metode = new JComboBox<>(new Pembayaran[]{new Qris(), new Dana(), new MBanking()});
         metode.setMaximumSize(new Dimension(220, 30));
+        JTextField inputPromo = new JTextField(12);
+        JButton pakaiPromo = Theme.tombol("Terapkan");
+        JPanel barisPromo = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        barisPromo.setMaximumSize(new Dimension(360, 34));
+        barisPromo.add(new JLabel("Kode Promo:"));
+        barisPromo.add(inputPromo);
+        barisPromo.add(pakaiPromo);
+        JLabel infoPromo = new JLabel(Promo.daftarKode());
+        Promo[] promoAktif = {null};
         JLabel total = new JLabel(), info = new JLabel(), qr = new JLabel(), waktu = new JLabel();
         Runnable segarkan = () -> {
             Pembayaran m = (Pembayaran) metode.getSelectedItem();
-            total.setText("Total: Rp" + (harga + m.biayaAdmin()) + " (admin Rp" + m.biayaAdmin() + ")");
+            int potongan = promoAktif[0] == null ? 0 : promoAktif[0].diskon(harga);
+            int totalBayar = Math.max(0, harga - potongan) + m.biayaAdmin();
+            String rincian = potongan > 0
+                ? " (diskon -" + Theme.rupiah(potongan) + ", admin " + Theme.rupiah(m.biayaAdmin()) + ")"
+                : " (admin " + Theme.rupiah(m.biayaAdmin()) + ")";
+            total.setText("Total: " + Theme.rupiah(totalBayar) + rincian);
             info.setText(m.instruksi());
-            qr.setIcon(m instanceof Qris ? Gambar.qr("SIMULASI-QRIS-" + harga) : null);
+            qr.setIcon(m instanceof Qris ? Gambar.qr("SIMULASI-QRIS-" + totalBayar) : null);
         };
+        pakaiPromo.addActionListener(e -> {
+            String teks = inputPromo.getText().trim();
+            if (teks.isEmpty()) {
+                promoAktif[0] = null;
+                infoPromo.setText(Promo.daftarKode());
+            } else {
+                Promo p = Promo.cari(teks);
+                promoAktif[0] = p;
+                infoPromo.setText(p == null
+                    ? "Kode promo tidak ditemukan"
+                    : "Aktif: " + p.kode() + " (" + p.keterangan() + ")");
+            }
+            segarkan.run();
+        });
         metode.addActionListener(e -> segarkan.run());
         segarkan.run();
         JProgressBar proses = new JProgressBar();
         proses.setIndeterminate(true);
         proses.setVisible(false);
         JButton ok = Theme.tombol("Saya Sudah Bayar");
-        JButton home = tampil("Pembayaran", Theme.kolom(new JLabel(detail), metode, total, info, qr, waktu, ok, proses));
+        JPanel panelDetail = new JPanel();
+        panelDetail.setLayout(new BoxLayout(panelDetail, BoxLayout.Y_AXIS));
+        for (String baris : detail.split("\n")) {
+            JLabel l = new JLabel(baris);
+            l.setAlignmentX(CENTER_ALIGNMENT);
+            panelDetail.add(l);
+        }
+        JButton home = tampil("Pembayaran", Theme.kolom(panelDetail, metode, barisPromo, infoPromo, total, info, qr, waktu, ok, proses));
         ok.addActionListener(e -> {
             stopTimer();
             ok.setEnabled(false);
             home.setEnabled(false);
             metode.setEnabled(false);
+            inputPromo.setEnabled(false);
+            pakaiPromo.setEnabled(false);
             proses.setVisible(true);
             Pembayaran m = (Pembayaran) metode.getSelectedItem();
-            new Thread(new ProsesBayarTask(m, harga + m.biayaAdmin(), simpan, sukses,
+            int potongan = promoAktif[0] == null ? 0 : promoAktif[0].diskon(harga);
+            int totalBayar = Math.max(0, harga - potongan) + m.biayaAdmin();
+            new Thread(new ProsesBayarTask(m, totalBayar, simpan, sukses,
                 ex -> { error(ex); beranda(); })).start(); // Thread 2
         });
-        timer = new TimerBayarThread(waktu, 10, () -> { // Thread 1: hitung mundur 10 detik
+        timer = new TimerBayarThread(waktu, 60, () -> { // Thread 1: hitung mundur 60 detik
             JOptionPane.showMessageDialog(this, "Waktu pembayaran habis");
             beranda();
         });

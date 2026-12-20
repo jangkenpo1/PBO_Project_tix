@@ -15,7 +15,9 @@ public class HalamanHasil extends JPanel {
         isi.add(Box.createVerticalStrut(10));
         isi.add(rata(new JLabel("Kode: " + kode)));
         isi.add(Box.createVerticalStrut(10));
-        isi.add(rata(new JLabel(detail)));
+        for (String baris : detail.split("\n")) {
+            isi.add(rata(new JLabel(baris)));
+        }
         isi.add(Box.createVerticalStrut(10));
         isi.add(rata(new JLabel(catatan)));
 

@@ -107,9 +107,7 @@ public class DB {
         try (Connection c = konek(); PreparedStatement p = c.prepareStatement(q); ResultSet r = p.executeQuery()) {
             while (r.next()) {
                 String tipe = r.getString("tipe");
-                String ringkasan = tipe.equals("SEWA")
-                    ? "Sewa " + r.getInt("lama_bulan") + " bulan"
-                    : r.getString("cinema") + " | " + r.getString("jam") + " | Kursi " + r.getString("kursi");
+                String ringkasan = tipe.equals("SEWA") ? "Sewa " + r.getInt("lama_bulan") + " bulan" : r.getString("cinema") + " | " + r.getString("jam") + " | Kursi " + r.getString("kursi");
                 java.sql.Date tgl = r.getDate("tanggal");
                 java.sql.Date akhir = r.getDate("berakhir");
                 list.add(new Riwayat(

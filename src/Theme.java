@@ -1,11 +1,18 @@
 import java.awt.*;
+import java.text.NumberFormat;
+import java.util.Locale;
 import javax.swing.*;
 
 public final class Theme {
     public static final Color NAVY = new Color(0x1A2C50), EMAS = new Color(0xFFC83D);
     public static final Font JUDUL = new Font("SansSerif", Font.BOLD, 20);
+    private static final Locale ID = Locale.forLanguageTag("id-ID");
 
     private Theme() { }
+
+    public static String rupiah(int nilai) {
+        return "Rp" + NumberFormat.getIntegerInstance(ID).format(nilai);
+    }
 
     public static JButton tombol(String teks) {
         JButton b = new JButton(teks);

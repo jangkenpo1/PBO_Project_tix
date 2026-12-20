@@ -75,7 +75,7 @@ public class HalamanRiwayat extends JPanel {
             String jenis = r.tipe().equals("SEWA") ? "Sewa" : "Tiket";
             model.addRow(new Object[]{
                 r.kode(), r.judul(), jenis, r.ringkasan(),
-                r.metode(), "Rp" + r.total(), r.waktu()
+                r.metode(), Theme.rupiah(r.total()), r.waktu()
             });
         }
         status.setText(daftar.isEmpty() ? "Belum ada transaksi." : "Total " + daftar.size() + " transaksi");
@@ -91,7 +91,7 @@ public class HalamanRiwayat extends JPanel {
                 + "\nPaket: " + r.ringkasan()
                 + "\nBerlaku s/d: " + r.berakhir()
                 + "\nStatus: " + ket
-                + "\nTotal: Rp" + r.total() + " (" + r.metode() + ")";
+                + "\nTotal: " + Theme.rupiah(r.total()) + " (" + r.metode() + ")";
             JOptionPane.showMessageDialog(app, pesan, "Detail Sewa Film", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
@@ -109,7 +109,7 @@ public class HalamanRiwayat extends JPanel {
         panel.add(buatLabel("Kode: " + r.kode()));
         panel.add(buatLabel(r.ringkasan()));
         panel.add(buatLabel("Tanggal: " + r.tanggal()));
-        panel.add(buatLabel("Total: Rp" + r.total() + " (" + r.metode() + ")"));
+        panel.add(buatLabel("Total: " + Theme.rupiah(r.total()) + " (" + r.metode() + ")"));
         JOptionPane.showMessageDialog(app, panel, "E-Tiket Bioskop", JOptionPane.PLAIN_MESSAGE);
     }
 
