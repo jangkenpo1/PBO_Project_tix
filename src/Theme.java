@@ -43,4 +43,29 @@ public final class Theme {
         }
         return p;
     }
+
+    public static JPanel kepalaFilm(Film f, Detail d) {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 10));
+        p.add(new JLabel(new ImageIcon(Gambar.poster(f).getImage().getScaledInstance(100, 150, Image.SCALE_SMOOTH))));
+        JPanel teks = new JPanel();
+        teks.setLayout(new BoxLayout(teks, BoxLayout.Y_AXIS));
+        JLabel judul = new JLabel(f.getJudul());
+        judul.setFont(new Font("SansSerif", Font.BOLD, 18));
+        teks.add(judul);
+        teks.add(Box.createVerticalStrut(6));
+        teks.add(new JLabel("Genre: " + f.info()));
+        teks.add(new JLabel("Durasi: " + d.durasi()));
+        teks.add(new JLabel("Sutradara: " + d.sutradara()));
+        p.add(teks);
+        return p;
+    }
+
+    public static JScrollPane sinopsis(Detail d) {
+        JTextArea t = new JTextArea(d.sinopsis());
+        t.setLineWrap(true);
+        t.setWrapStyleWord(true);
+        t.setEditable(false);
+        t.setMargin(new Insets(12, 12, 12, 12));
+        return new JScrollPane(t);
+    }
 }
