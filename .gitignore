@@ -1,0 +1,10 @@
+
+# Mengabaikan file hasil kompilasi Java
+*.class
+
+# Mengabaikan folder output
+out/
+bin/
+
+# Mengabaikan file konfigurasi VS Code
+.vscode/
